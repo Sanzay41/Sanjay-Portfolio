@@ -7,7 +7,7 @@
   var dash = root.querySelector('.tw-dash'), playBtn = root.querySelector('[data-act="play"]');
   var chBtns = Array.prototype.slice.call(root.querySelectorAll('[data-ch]'));
   var startCh = root.getAttribute('data-chapter') || 'gis', journey = root.getAttribute('data-mode') === 'journey';
-  var tw = null, visible = false, userPaused = false, loading = false, CH = null, JOURNEY = null;
+  var tw = null, visible = false, userPaused = !!root.closest('.dt') && window.matchMedia('(prefers-reduced-motion: reduce)').matches, loading = false, CH = null, JOURNEY = null;
 
   var METRICS = [
     ['temp', 'Temperature', '°C'], ['aqi', 'Air quality index', ''], ['traffic', 'Traffic congestion', '%'],
@@ -50,8 +50,17 @@
   function setPlay(p) { if (!playBtn) return; playBtn.querySelector('span').textContent = p ? 'Pause' : 'Play'; playBtn.setAttribute('aria-label', p ? 'Pause animation' : 'Play animation'); }
   function webgl() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 
+  function showPoster() {
+    root.classList.add('is-static');
+    chip.textContent = 'City model · static preview';
+    chBtns.forEach(function (button) { button.disabled = true; });
+    if (playBtn) playBtn.disabled = true;
+  }
+
   function start() {
-    if (tw || loading) return; loading = true;
+    if (tw || loading || root.classList.contains('is-static')) return;
+    if (!webgl()) { showPoster(); return; }
+    loading = true;
     import('./city-twin.js?v=2026-11-17').then(function (m) {
       CH = m.CHAPTERS; JOURNEY = m.JOURNEY;
       var low = window.innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
@@ -59,7 +68,7 @@
       root.classList.add('is-live');
       var poster = root.querySelector('.tw-poster'); if (poster) poster.style.visibility = 'hidden';
       if (visible && !userPaused) { tw.play(); setPlay(true); } else { tw.setChapter(tw.chapter, true); setPlay(false); }
-    }).catch(function (e) { if (window.console) console.warn('Digital twin demo unavailable:', e); root.classList.add('is-static'); loading = false; });
+    }).catch(function (e) { if (window.console) console.warn('Digital twin demo unavailable:', e); showPoster(); });
   }
   chBtns.forEach(function (b) {
     b.addEventListener('click', function () {
@@ -78,5 +87,4 @@
   if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) { if (!tw) start(); else resume(); } else halt(); }, { rootMargin: '200px 0px', threshold: 0.01 }).observe(root);
   else { visible = true; start(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) halt(); else resume(); });
-  if (!webgl()) root.classList.add('is-static');
 })();

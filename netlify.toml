@@ -1,5 +1,10 @@
 [build]
   publish = "."
+  environment = { NODE_VERSION = "22.24.0" }
+
+[dev]
+  framework = "#static"
+  publish = "."
 
 [[headers]]
   for = "/*"
